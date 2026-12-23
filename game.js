@@ -266,136 +266,171 @@
   }
 
   function drawWeavingLoft() {
-    // 1. Warm fantasy loft wall gradient
-    const wall = ctx.createLinearGradient(0, 0, 0, 320);
-    wall.addColorStop(0, "#3d2658");
-    wall.addColorStop(0.55, "#5b376e");
-    wall.addColorStop(1, "#7d4c6b");
+    // 1. Wooden plank walls (upper workshop wall)
+    const wall = ctx.createLinearGradient(0, 0, 0, 310);
+    wall.addColorStop(0, "#3b231d");
+    wall.addColorStop(0.55, "#593529");
+    wall.addColorStop(1, "#472820");
     ctx.fillStyle = wall;
-    ctx.fillRect(0, 0, WORLD_WIDTH, 320);
+    ctx.fillRect(0, 0, WORLD_WIDTH, 310);
 
-    // 2. Arched stained-glass rose window (center background)
+    // Vertical wooden wall boards & subtle wood grain
+    for (let x = 0; x < WORLD_WIDTH; x += 44) {
+      ctx.strokeStyle = "rgba(25, 12, 10, 0.35)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, 300);
+      ctx.stroke();
+
+      ctx.strokeStyle = "rgba(255, 206, 150, 0.05)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x + 14, 0);
+      ctx.lineTo(x + 12, 300);
+      ctx.moveTo(x + 28, 0);
+      ctx.lineTo(x + 30, 300);
+      ctx.stroke();
+    }
+
+    // 2. Arched stained-glass workshop window (center)
     const wx = WORLD_WIDTH / 2;
-    const wy = 190;
+    const wy = 185;
     ctx.save();
-    ctx.fillStyle = "#26163a";
+    ctx.fillStyle = "#281512";
     ctx.beginPath();
-    ctx.arc(wx, wy, 106, Math.PI, 0);
-    ctx.lineTo(wx + 106, 300);
-    ctx.lineTo(wx - 106, 300);
+    ctx.arc(wx, wy, 104, Math.PI, 0);
+    ctx.lineTo(wx + 104, 296);
+    ctx.lineTo(wx - 104, 296);
     ctx.closePath();
     ctx.fill();
 
-    const glass = ctx.createRadialGradient(wx, wy - 10, 12, wx, wy + 20, 120);
-    glass.addColorStop(0, "#fff2b3");
-    glass.addColorStop(0.45, "#ffc26e");
-    glass.addColorStop(0.8, "#7ce2ff");
-    glass.addColorStop(1, "#8d63e6");
+    const glass = ctx.createRadialGradient(wx, wy - 12, 12, wx, wy + 22, 118);
+    glass.addColorStop(0, "#fff5c2");
+    glass.addColorStop(0.45, "#ffcb77");
+    glass.addColorStop(0.78, "#7ce2ff");
+    glass.addColorStop(1, "#9a6ef0");
     ctx.fillStyle = glass;
     ctx.beginPath();
-    ctx.arc(wx, wy, 94, Math.PI, 0);
-    ctx.lineTo(wx + 94, 294);
-    ctx.lineTo(wx - 94, 294);
+    ctx.arc(wx, wy, 92, Math.PI, 0);
+    ctx.lineTo(wx + 92, 290);
+    ctx.lineTo(wx - 92, 290);
     ctx.closePath();
     ctx.fill();
 
     // Window mullions
-    ctx.strokeStyle = "#2f1b45";
+    ctx.strokeStyle = "#331b16";
     ctx.lineWidth = 4;
     ctx.beginPath();
-    ctx.moveTo(wx, 96);
-    ctx.lineTo(wx, 294);
-    ctx.moveTo(wx - 94, 195);
-    ctx.lineTo(wx + 94, 195);
+    ctx.moveTo(wx, 93);
+    ctx.lineTo(wx, 290);
+    ctx.moveTo(wx - 92, 192);
+    ctx.lineTo(wx + 92, 192);
     ctx.stroke();
     ctx.restore();
 
-    // 3. Wooden loft floor
+    // 3. Wooden workshop floor
     const floor = ctx.createLinearGradient(0, 300, 0, WORLD_HEIGHT);
-    floor.addColorStop(0, "#5a3529");
-    floor.addColorStop(0.4, "#472922");
-    floor.addColorStop(1, "#2b171b");
+    floor.addColorStop(0, "#633b2b");
+    floor.addColorStop(0.45, "#4a2a21");
+    floor.addColorStop(1, "#2a1617");
     ctx.fillStyle = floor;
     ctx.fillRect(0, 300, WORLD_WIDTH, WORLD_HEIGHT - 300);
 
-    // Floor plank lines
+    // Floor plank seams
     ctx.strokeStyle = "rgba(255, 214, 160, 0.08)";
     ctx.lineWidth = 1.5;
-    for (let y = 335; y < WORLD_HEIGHT; y += 36) {
+    for (let y = 334; y < WORLD_HEIGHT; y += 34) {
       ctx.beginPath();
       ctx.moveTo(0, y);
       ctx.lineTo(WORLD_WIDTH, y);
       ctx.stroke();
     }
 
-    // 4. Woven rainbow runner rug
+    // 4. Embroidered woven runner rug with golden fringe
     ctx.save();
     ctx.fillStyle = "#6c2c5d";
     ctx.beginPath();
-    ctx.moveTo(310, 300);
-    ctx.lineTo(650, 300);
-    ctx.lineTo(740, WORLD_HEIGHT);
-    ctx.lineTo(220, WORLD_HEIGHT);
+    ctx.moveTo(315, 300);
+    ctx.lineTo(645, 300);
+    ctx.lineTo(735, WORLD_HEIGHT);
+    ctx.lineTo(225, WORLD_HEIGHT);
     ctx.closePath();
     ctx.fill();
 
     ctx.strokeStyle = "#f6c453";
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.moveTo(335, 300);
-    ctx.lineTo(260, WORLD_HEIGHT);
-    ctx.moveTo(625, 300);
-    ctx.lineTo(700, WORLD_HEIGHT);
+    ctx.moveTo(340, 300);
+    ctx.lineTo(265, WORLD_HEIGHT);
+    ctx.moveTo(620, 300);
+    ctx.lineTo(695, WORLD_HEIGHT);
     ctx.stroke();
+
+    // Decorative rug diamonds
+    for (let i = 0; i < 4; i += 1) {
+      const ry = 338 + i * 54;
+      const rw = 20 + i * 4;
+      ctx.strokeStyle = i % 2 === 0 ? "#8ef2ff" : "#ff9ea9";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(wx, ry - 14);
+      ctx.lineTo(wx + rw, ry);
+      ctx.lineTo(wx, ry + 14);
+      ctx.lineTo(wx - rw, ry);
+      ctx.closePath();
+      ctx.stroke();
+    }
     ctx.restore();
 
     // 5. Left & right hanging tapestries
-    drawTapestry(62, 65, 92, 180, "#e56a7c", "#ffd166", "#5ce6ff");
-    drawTapestry(806, 65, 92, 180, "#53a8ff", "#c58cff", "#ffe08a");
+    drawTapestry(58, 70, 88, 172, "#e56a7c", "#ffd166", "#5ce6ff");
+    drawTapestry(814, 70, 88, 172, "#53a8ff", "#c58cff", "#ffe08a");
 
-    // 6. Timber rafters & beams
-    ctx.fillStyle = "#2d1a2c";
+    // 6. Wall-mounted colourful thread spool rack (left of window)
+    drawSpoolRack(182, 86);
+
+    // 7. Decorative wall shelf with colourful dye jars (right of window)
+    drawDyeShelf(640, 148);
+
+    // 8. Timber rafters, baseboard, and side support beams
+    ctx.fillStyle = "#2b1614";
     ctx.fillRect(0, 0, WORLD_WIDTH, 28);
     ctx.fillRect(0, 0, 26, WORLD_HEIGHT);
     ctx.fillRect(WORLD_WIDTH - 26, 0, 26, WORLD_HEIGHT);
     ctx.fillRect(0, 294, WORLD_WIDTH, 12);
 
-    // 7. Giant wooden weaving loom (center-left accent)
-    drawGiantLoom(205, 165);
+    // 9. Draped colourful yarn skeins across the rafters
+    drawHangingThreads();
 
-    // 8. Colourful dye jars & rolled fabric on the right
-    drawDyeJars(720, 290);
+    // 10. Two wooden weaving machines
+    drawGiantLoom(168, 165);
+    drawTableLoom(650, 240);
 
-    // 9. Festive triangular yarn bunting across the top rafters
-    const flagColors = ["#ff7b8a", "#ffd166", "#5ce6ff", "#c58cff", "#4fe0a7"];
-    for (let i = 0; i < 14; i += 1) {
-      const fx = 58 + i * 62;
-      const sway = Math.sin(state.time * 1.5 + i * 0.6) * 2.5;
-      ctx.fillStyle = flagColors[i % flagColors.length];
-      ctx.beginPath();
-      ctx.moveTo(fx, 28);
-      ctx.lineTo(fx + 38, 28);
-      ctx.lineTo(fx + 19 + sway, 62);
-      ctx.closePath();
-      ctx.fill();
-    }
+    // 11. Decorative objects: wicker yarn basket & rolled tapestries
+    drawYarnBasket(118, 314);
+    drawRolledTapestries(818, 306);
 
-    // 10. Diagonal golden sunbeams from the stained-glass window
+    // 12. Hanging brass lanterns casting warm fantasy glow
+    drawLantern(332, 30);
+    drawLantern(628, 30);
+
+    // 13. Diagonal golden sunbeams from the stained-glass window
     ctx.save();
-    const beam = ctx.createLinearGradient(wx, 140, wx + 120, WORLD_HEIGHT);
+    const beam = ctx.createLinearGradient(wx, 130, wx + 120, WORLD_HEIGHT);
     beam.addColorStop(0, "rgba(255, 232, 158, 0.24)");
     beam.addColorStop(1, "rgba(255, 232, 158, 0)");
     ctx.fillStyle = beam;
     ctx.beginPath();
-    ctx.moveTo(wx - 85, 145);
-    ctx.lineTo(wx + 85, 145);
+    ctx.moveTo(wx - 85, 135);
+    ctx.lineTo(wx + 85, 135);
     ctx.lineTo(wx + 270, WORLD_HEIGHT);
     ctx.lineTo(wx - 220, WORLD_HEIGHT);
     ctx.closePath();
     ctx.fill();
     ctx.restore();
 
-    // 11. Floating spectral dust motes
+    // 14. Floating spectral dust motes
     for (const m of motes) {
       ctx.save();
       ctx.globalAlpha = 0.55 + Math.sin(state.time * 2.4 + m.drift) * 0.35;
@@ -407,12 +442,64 @@
     }
   }
 
+  function drawSpoolRack(x, y) {
+    const colors = ["#ff7b8a", "#ffd166", "#4fe0a7", "#5ce6ff", "#c58cff", "#ff9e5e"];
+    ctx.fillStyle = "#331a15";
+    ctx.fillRect(x, y, 136, 54);
+    ctx.strokeStyle = "#d99f5e";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x, y, 136, 54);
+
+    for (let row = 0; row < 2; row += 1) {
+      for (let col = 0; col < 5; col += 1) {
+        const sx = x + 12 + col * 24;
+        const sy = y + 8 + row * 24;
+        ctx.fillStyle = colors[(row * 5 + col) % colors.length];
+        ctx.fillRect(sx, sy, 14, 15);
+        ctx.fillStyle = "#d99f5e";
+        ctx.fillRect(sx - 2, sy, 18, 3);
+        ctx.fillRect(sx - 2, sy + 13, 18, 3);
+      }
+    }
+  }
+
+  function drawDyeShelf(x, y) {
+    ctx.fillStyle = "#331a15";
+    ctx.fillRect(x, y, 128, 10);
+    const jars = [
+      { dx: 10, h: 32, color: "#ff7b8a" },
+      { dx: 38, h: 40, color: "#5ce6ff" },
+      { dx: 68, h: 28, color: "#ffd166" },
+      { dx: 94, h: 36, color: "#c58cff" },
+    ];
+    for (const j of jars) {
+      ctx.fillStyle = "rgba(255, 255, 255, 0.25)";
+      ctx.fillRect(x + j.dx, y - j.h, 19, j.h);
+      ctx.fillStyle = j.color;
+      ctx.fillRect(x + j.dx + 2, y - j.h + 10, 15, j.h - 12);
+      ctx.fillStyle = "#d99f5e";
+      ctx.fillRect(x + j.dx + 2, y - j.h - 4, 15, 5);
+    }
+  }
+
+  function drawHangingThreads() {
+    const colors = ["#ff7b8a", "#ffd166", "#4fe0a7", "#5ce6ff", "#c58cff"];
+    ctx.lineWidth = 4;
+    for (let i = 0; i < 4; i += 1) {
+      const startX = 48 + i * 218;
+      const sway = Math.sin(state.time * 1.4 + i) * 4;
+      ctx.strokeStyle = colors[i % colors.length];
+      ctx.beginPath();
+      ctx.moveTo(startX, 28);
+      ctx.quadraticCurveTo(startX + 95, 76 + sway, startX + 190, 28);
+      ctx.stroke();
+    }
+  }
+
   function drawTapestry(x, y, w, h, c1, c2, c3) {
-    // Hanging rod
     ctx.fillStyle = "#f6c453";
     ctx.fillRect(x - 8, y - 6, w + 16, 7);
 
-    // Cloth body
     const g = ctx.createLinearGradient(x, y, x, y + h);
     g.addColorStop(0, c1);
     g.addColorStop(0.55, c2);
@@ -427,56 +514,135 @@
     ctx.closePath();
     ctx.fill();
 
-    // Diamond emblem
     ctx.strokeStyle = "rgba(255, 255, 255, 0.72)";
     ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.moveTo(x + w / 2, y + 36);
-    ctx.lineTo(x + w - 22, y + 78);
-    ctx.lineTo(x + w / 2, y + 120);
-    ctx.lineTo(x + 22, y + 78);
+    ctx.moveTo(x + w / 2, y + 34);
+    ctx.lineTo(x + w - 20, y + 76);
+    ctx.lineTo(x + w / 2, y + 118);
+    ctx.lineTo(x + 20, y + 76);
     ctx.closePath();
     ctx.stroke();
   }
 
   function drawGiantLoom(x, y) {
-    // Wooden frame
+    // Upright wooden loom frame
     ctx.fillStyle = "#4d2b24";
     ctx.fillRect(x, y, 12, 165);
-    ctx.fillRect(x + 118, y, 12, 165);
-    ctx.fillRect(x - 6, y, 142, 14);
-    ctx.fillRect(x - 6, y + 128, 142, 14);
+    ctx.fillRect(x + 124, y, 12, 165);
+    ctx.fillRect(x - 8, y, 152, 14);
+    ctx.fillRect(x - 8, y + 126, 152, 14);
+    // Foot treadles
+    ctx.fillStyle = "#331b16";
+    ctx.fillRect(x + 26, y + 152, 34, 8);
+    ctx.fillRect(x + 76, y + 152, 34, 8);
 
     // Shimmering rainbow warp threads
     const threadColors = ["#ff7b8a", "#ffd166", "#4fe0a7", "#5ce6ff", "#c58cff"];
-    for (let i = 0; i < 12; i += 1) {
+    for (let i = 0; i < 13; i += 1) {
       const tx = x + 18 + i * 9;
       ctx.strokeStyle = threadColors[i % threadColors.length];
-      ctx.globalAlpha = 0.75 + Math.sin(state.time * 2 + i) * 0.2;
+      ctx.globalAlpha = 0.78 + Math.sin(state.time * 2 + i) * 0.2;
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(tx, y + 14);
-      ctx.lineTo(tx, y + 128);
+      ctx.lineTo(tx, y + 126);
       ctx.stroke();
     }
     ctx.globalAlpha = 1;
+
+    // Animated wooden shuttle sliding across the warp
+    const shuttleX = x + 22 + ((Math.sin(state.time * 1.4) + 1) / 2) * 76;
+    ctx.fillStyle = "#f6c453";
+    ctx.fillRect(shuttleX, y + 78, 22, 7);
   }
 
-  function drawDyeJars(x, y) {
-    const jars = [
-      { dx: 0, h: 34, color: "#ff7b8a" },
-      { dx: 28, h: 42, color: "#5ce6ff" },
-      { dx: 58, h: 30, color: "#ffd166" },
-      { dx: 84, h: 38, color: "#c58cff" },
-    ];
-    for (const j of jars) {
-      ctx.fillStyle = "rgba(255, 255, 255, 0.22)";
-      ctx.fillRect(x + j.dx, y - j.h, 20, j.h);
-      ctx.fillStyle = j.color;
-      ctx.fillRect(x + j.dx + 2, y - j.h + 10, 16, j.h - 12);
-      ctx.fillStyle = "#d99f5e";
-      ctx.fillRect(x + j.dx + 2, y - j.h - 5, 16, 6);
+  function drawTableLoom(x, y) {
+    // Legs
+    ctx.fillStyle = "#3a1e18";
+    ctx.fillRect(x + 6, y + 26, 10, 62);
+    ctx.fillRect(x + 114, y + 26, 10, 62);
+    // Tabletop frame
+    ctx.fillStyle = "#5c3428";
+    ctx.fillRect(x, y + 16, 130, 14);
+    // Woven cloth roller
+    ctx.fillStyle = "#d99f5e";
+    ctx.fillRect(x + 10, y + 4, 110, 12);
+    // Colourful woven bands on the loom
+    const bands = ["#5ce6ff", "#ff7b8a", "#ffd166", "#c58cff"];
+    for (let i = 0; i < 4; i += 1) {
+      ctx.fillStyle = bands[i];
+      ctx.fillRect(x + 16 + i * 24, y + 16, 22, 14);
     }
+  }
+
+  function drawYarnBasket(x, y) {
+    // Yarn balls peeking out
+    const balls = [
+      { dx: -12, dy: -10, color: "#ff7b8a" },
+      { dx: 10, dy: -12, color: "#5ce6ff" },
+      { dx: 0, dy: -18, color: "#ffd166" },
+    ];
+    for (const b of balls) {
+      ctx.fillStyle = b.color;
+      ctx.beginPath();
+      ctx.arc(x + b.dx, y + b.dy, 11, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Wicker basket body
+    ctx.fillStyle = "#8a5a3c";
+    ctx.beginPath();
+    ctx.moveTo(x - 24, y - 6);
+    ctx.lineTo(x + 24, y - 6);
+    ctx.lineTo(x + 18, y + 18);
+    ctx.lineTo(x - 18, y + 18);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = "#4d2e1e";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+
+  function drawRolledTapestries(x, y) {
+    const rolls = [
+      { dx: 0, h: 62, color: "#c58cff" },
+      { dx: 18, h: 54, color: "#4fe0a7" },
+      { dx: 36, h: 68, color: "#ff7b8a" },
+    ];
+    for (const r of rolls) {
+      ctx.fillStyle = r.color;
+      ctx.fillRect(x + r.dx, y - r.h, 14, r.h);
+      ctx.fillStyle = "#ffe08a";
+      ctx.beginPath();
+      ctx.ellipse(x + r.dx + 7, y - r.h, 7, 3, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function drawLantern(x, y) {
+    const sway = Math.sin(state.time * 1.2 + x) * 3;
+    ctx.strokeStyle = "#d99f5e";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + sway, y + 36);
+    ctx.stroke();
+
+    const lx = x + sway;
+    const ly = y + 46;
+    const halo = ctx.createRadialGradient(lx, ly, 4, lx, ly, 58);
+    halo.addColorStop(0, "rgba(255, 224, 130, 0.52)");
+    halo.addColorStop(1, "rgba(255, 224, 130, 0)");
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(lx, ly, 58, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#ffe89e";
+    ctx.fillRect(lx - 7, ly - 9, 14, 18);
+    ctx.strokeStyle = "#3a1e18";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(lx - 7, ly - 9, 14, 18);
   }
 
   function drawPulses() {
