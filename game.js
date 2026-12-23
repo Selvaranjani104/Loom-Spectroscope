@@ -943,51 +943,95 @@
 
     // 1. Incoming golden daylight entering Node A (Shuttle Emitter)
     const entryGrad = ctx.createLinearGradient(winX, winY, nodeA.x, nodeA.y);
-    entryGrad.addColorStop(0, "rgba(255, 240, 170, 0.55)");
-    entryGrad.addColorStop(1, "rgba(255, 224, 130, 0.3)");
+    entryGrad.addColorStop(0, "rgba(255, 245, 190, 0.72)");
+    entryGrad.addColorStop(1, "rgba(255, 224, 130, 0.35)");
     ctx.strokeStyle = entryGrad;
-    ctx.lineWidth = 10;
+    ctx.lineWidth = 14;
+    ctx.lineCap = "round";
     ctx.beginPath();
     ctx.moveTo(winX, winY);
     ctx.lineTo(nodeA.x, nodeA.y);
     ctx.stroke();
 
-    // 2. Focused white/gold bridge beam from Node A to Node B
+    // Animated light stream flowing from window into Node A
+    ctx.strokeStyle = "rgba(255, 255, 230, 0.85)";
+    ctx.lineWidth = 3;
+    ctx.setLineDash([14, 18]);
+    ctx.lineDashOffset = -state.time * 75;
+    ctx.beginPath();
+    ctx.moveTo(winX, winY);
+    ctx.lineTo(nodeA.x, nodeA.y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // 2. Focused bridge beam traveling from Node A to Node B
     const bridgeGrad = ctx.createLinearGradient(nodeA.x, nodeA.y, nodeB.x, nodeB.y);
-    bridgeGrad.addColorStop(0, "rgba(255, 248, 220, 0.7)");
-    bridgeGrad.addColorStop(0.5, "rgba(180, 245, 255, 0.55)");
-    bridgeGrad.addColorStop(1, "rgba(255, 240, 190, 0.75)");
+    bridgeGrad.addColorStop(0, "rgba(255, 248, 220, 0.82)");
+    bridgeGrad.addColorStop(0.5, "rgba(180, 245, 255, 0.72)");
+    bridgeGrad.addColorStop(1, "rgba(255, 240, 190, 0.85)");
     ctx.strokeStyle = bridgeGrad;
-    ctx.lineWidth = 5 + Math.sin(state.time * 4) * 1.2;
+    ctx.lineWidth = 8 + Math.sin(state.time * 4) * 1.4;
     ctx.beginPath();
     ctx.moveTo(nodeA.x, nodeA.y);
     ctx.lineTo(nodeB.x, nodeB.y);
     ctx.stroke();
 
-    // 3. Dispersed spectral light bands exiting Node B (Weft Prism)
+    // Traveling pulse streaks between Node A and Node B
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.9)";
+    ctx.lineWidth = 2.5;
+    ctx.setLineDash([16, 22]);
+    ctx.lineDashOffset = -state.time * 110;
+    ctx.beginPath();
+    ctx.moveTo(nodeA.x, nodeA.y);
+    ctx.lineTo(nodeB.x, nodeB.y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // 3. Five vibrant dispersed light bands exiting Node B (Weft Prism)
     const baseAngle = Math.PI * 0.72 + (angleDeg * Math.PI) / 180;
     const spreadRad = 0.08 + spread * 0.34;
     const bands = [
-      { color: "rgba(197, 140, 255, 0.28)", angle: baseAngle - spreadRad },
-      { color: "rgba(92, 230, 255, 0.28)", angle: baseAngle },
-      { color: "rgba(255, 190, 92, 0.28)", angle: baseAngle + spreadRad },
+      { color: "rgba(197, 140, 255, 0.30)", core: "#d9b3ff", offset: -1.0 }, // Violet
+      { color: "rgba(92, 230, 255, 0.30)", core: "#8ef2ff", offset: -0.5 },  // Cyan
+      { color: "rgba(79, 224, 167, 0.26)", core: "#88f5c7", offset: 0.0 },   // Emerald
+      { color: "rgba(255, 190, 92, 0.30)", core: "#ffd58a", offset: 0.5 },   // Amber
+      { color: "rgba(255, 123, 138, 0.28)", core: "#ffadb8", offset: 1.0 },  // Coral
     ];
+
     for (const band of bands) {
+      const angle = baseAngle + band.offset * spreadRad;
       const length = 540;
-      const halfCone = 0.055 + spread * 0.05;
-      ctx.fillStyle = band.color;
+      const halfCone = 0.042 + spread * 0.032;
+      const endX = nodeB.x + Math.cos(angle) * length;
+      const endY = nodeB.y + Math.sin(angle) * length;
+
+      // Soft glowing cone
+      const coneGrad = ctx.createLinearGradient(nodeB.x, nodeB.y, endX, endY);
+      coneGrad.addColorStop(0, band.color);
+      coneGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = coneGrad;
       ctx.beginPath();
       ctx.moveTo(nodeB.x, nodeB.y);
       ctx.lineTo(
-        nodeB.x + Math.cos(band.angle - halfCone) * length,
-        nodeB.y + Math.sin(band.angle - halfCone) * length
+        nodeB.x + Math.cos(angle - halfCone) * length,
+        nodeB.y + Math.sin(angle - halfCone) * length
       );
       ctx.lineTo(
-        nodeB.x + Math.cos(band.angle + halfCone) * length,
-        nodeB.y + Math.sin(band.angle + halfCone) * length
+        nodeB.x + Math.cos(angle + halfCone) * length,
+        nodeB.y + Math.sin(angle + halfCone) * length
       );
       ctx.closePath();
       ctx.fill();
+
+      // Crisp bright central ray
+      ctx.strokeStyle = band.core;
+      ctx.globalAlpha = 0.72;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(nodeB.x, nodeB.y);
+      ctx.lineTo(endX, endY);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
     }
     ctx.restore();
 
