@@ -15,8 +15,12 @@
       </div>
       <div class="hud-stats">
         <div class="stat-pill">
-          <span class="stat-label">Chamber</span>
+          <span class="stat-label">Level</span>
           <span id="level-label" class="stat-value">Sunlit Atrium</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">Score</span>
+          <span id="score-val" class="stat-value">0</span>
         </div>
         <div class="stat-pill">
           <span class="stat-label">Locks</span>
@@ -30,7 +34,11 @@
           <span class="stat-label">Lens</span>
           <span id="lens-label" class="stat-value">Cyan</span>
         </div>
+        <button id="hud-help-btn" class="hud-btn" type="button">Help</button>
         <button id="menu-btn" class="hud-btn" type="button">Menu</button>
+      </div>
+      <div class="hud-progress-track" aria-label="Chamber progress">
+        <div id="hud-progress-fill" class="hud-progress-fill"></div>
       </div>
     </header>
 
@@ -38,6 +46,8 @@
       <canvas id="game-canvas" width="960" height="540" aria-label="Loom Spectroscope tapestry weaving loft">
         Your browser does not support HTML5 Canvas.
       </canvas>
+
+      <div id="feedback-toast" class="feedback-toast" role="status" aria-live="polite"></div>
 
       <!-- Main Menu Screen -->
       <section id="main-menu" class="screen-overlay" aria-label="Main Menu">

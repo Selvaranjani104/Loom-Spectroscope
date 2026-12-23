@@ -15,9 +15,13 @@
   const menuBtn = document.getElementById("menu-btn");
 
   const levelLabelEl = document.getElementById("level-label");
+  const scoreValEl = document.getElementById("score-val");
   const lockCountEl = document.getElementById("lock-count");
   const shardCountEl = document.getElementById("shard-count");
   const lensLabelEl = document.getElementById("lens-label");
+  const progressFillEl = document.getElementById("hud-progress-fill");
+  const feedbackToastEl = document.getElementById("feedback-toast");
+  const hudHelpBtn = document.getElementById("hud-help-btn");
   const lensButtons = Array.from(document.querySelectorAll(".lens-btn"));
   const levelCards = Array.from(document.querySelectorAll(".level-card"));
   const beamAngleInput = document.getElementById("beam-angle");
@@ -85,6 +89,8 @@
   const state = {
     screen: "menu", // menu | levels | instructions | playing
     selectedLevel: 0,
+    score: 0,
+    toastTimer: 0,
     won: false,
     time: 0,
     activeLens: "cyan",
@@ -214,15 +220,29 @@
     updateHud();
   }
 
+  let toastTimeout = null;
+  function showFeedback(message, type = "success") {
+    if (!feedbackToastEl) return;
+    feedbackToastEl.textContent = message;
+    feedbackToastEl.className = `feedback-toast show ${type}`;
+    clearTimeout(toastTimeout);
+    toastTimeout = setTimeout(() => {
+      feedbackToastEl.classList.remove("show");
+    }, 1700);
+  }
+
   function updateHud() {
     const level = LEVELS[state.selectedLevel];
     const collected = state.shards.filter((s) => s.collected).length;
     const matched = state.locks.filter((l) => l.unlocked).length;
+    const totalGoals = state.shards.length + state.locks.length;
+    const pct = totalGoals > 0 ? Math.round(((collected + matched) / totalGoals) * 100) : 0;
+
     levelLabelEl.textContent = level.name;
-    if (lockCountEl) {
-      lockCountEl.textContent = `${matched} / ${state.locks.length}`;
-    }
+    if (scoreValEl) scoreValEl.textContent = state.score;
+    if (lockCountEl) lockCountEl.textContent = `${matched} / ${state.locks.length}`;
     shardCountEl.textContent = `${collected} / ${state.shards.length}`;
+    if (progressFillEl) progressFillEl.style.width = `${pct}%`;
     lensLabelEl.textContent = LENSES[state.activeLens].name;
     lensLabelEl.style.color = LENSES[state.activeLens].color;
   }
@@ -377,10 +397,15 @@
       const dist = Math.hypot(state.player.x - shard.x, state.player.y - shard.y);
       if (dist < state.player.radius + 17 && shard.revealed > 0.15) {
         shard.collected = true;
+        state.score += 100;
         spawnSparkles(shard.x, shard.y, LENSES[shard.lens].color, 18);
+        showFeedback(`Shard collected! +100`, "success");
         updateHud();
         if (state.shards.every((s) => s.collected)) {
+          state.score += 500;
           state.won = true;
+          updateHud();
+          showFeedback("Tapestry Restored! +500", "success");
         }
       }
     }
@@ -1285,12 +1310,16 @@
           const lock = hitInfo.lock;
           if (bounce === 0) {
             // Direct contact prevented! Only indirect rebounds unlock elemental locks.
+            if (lock.blocked < 0.2) {
+              showFeedback("Direct light blocked — bounce off a bumper wall!", "error");
+            }
             lock.blocked = 1;
           } else if (lock.lens === band.lens) {
             lock.charge = Math.min(1, lock.charge + dt * 0.85);
             if (lock.charge >= 1) {
               lock.unlocked = true;
               lock.flash = 1;
+              state.score += 250;
               spawnSparkles(lock.x, lock.y, LENSES[lock.lens].color, 26);
               state.pulses.push({
                 x: lock.x,
@@ -1300,12 +1329,19 @@
                 speed: 260,
                 lens: lock.lens,
               });
+              showFeedback(`${LENSES[lock.lens].name} lock matched! +250`, "success");
               updateHud();
               if (state.locks.every((l) => l.unlocked)) {
+                state.score += 500;
                 state.won = true;
+                updateHud();
+                showFeedback("All locks matched! +500", "success");
               }
             }
           } else {
+            if ((lock.mismatch || 0) < 0.2) {
+              showFeedback("Wrong light band colour for this lock!", "error");
+            }
             lock.mismatch = 1;
           }
           break;
@@ -1616,6 +1652,9 @@
   levelsBackBtn.addEventListener("click", () => showScreen("menu"));
   instructionsBackBtn.addEventListener("click", () => showScreen("menu"));
   levelsPlayBtn.addEventListener("click", startGame);
+  if (hudHelpBtn) {
+    hudHelpBtn.addEventListener("click", () => showScreen("instructions"));
+  }
   menuBtn.addEventListener("click", () => showScreen("menu"));
 
   levelCards.forEach((card, index) => {
