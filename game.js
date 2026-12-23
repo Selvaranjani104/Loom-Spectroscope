@@ -160,12 +160,9 @@
     state.selectedBumper = -1;
     state.draggingBumper = false;
 
-    // Tangled warp thread obstacles (light beams must avoid these!)
+    // Tangled warp thread obstacles (disabled in Level 1 for a beginner-friendly intro)
     const tangleSets = [
-      [
-        { x1: 390, y1: 350, x2: 455, y2: 405, hit: 0, hitX: 0, hitY: 0 },
-        { x1: 550, y1: 215, x2: 590, y2: 285, hit: 0, hitX: 0, hitY: 0 },
-      ],
+      [],
       [
         { x1: 375, y1: 225, x2: 445, y2: 270, hit: 0, hitX: 0, hitY: 0 },
         { x1: 530, y1: 365, x2: 595, y2: 420, hit: 0, hitX: 0, hitY: 0 },
@@ -177,7 +174,7 @@
         { x1: 610, y1: 315, x2: 660, y2: 370, hit: 0, hitX: 0, hitY: 0 },
       ],
     ];
-    state.tangles = tangleSets[index] || tangleSets[0];
+    state.tangles = tangleSets[index] || [];
 
     // Elemental locks with unique absorption lines per level
     const lockSets = [
@@ -1620,6 +1617,28 @@
     }
   }
 
+  function drawIntroHint() {
+    if (state.screen !== "playing" || state.selectedLevel !== 0 || state.won) return;
+    ctx.save();
+    ctx.fillStyle = "rgba(34, 21, 56, 0.72)";
+    ctx.strokeStyle = "rgba(246, 196, 83, 0.4)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(150, WORLD_HEIGHT - 44, WORLD_WIDTH - 300, 30, 10);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#ffe4a3";
+    ctx.font = "600 12.5px 'Segoe UI', system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(
+      "Level 1 Guide: Adjust Beam (Q/E) & Spread · Drag golden bumpers to bounce matching light into each lock",
+      WORLD_WIDTH / 2,
+      WORLD_HEIGHT - 25
+    );
+    ctx.restore();
+  }
+
   function render() {
     drawWeavingLoft();
     drawSpectroscope();
@@ -1631,6 +1650,7 @@
       drawShards();
       drawPlayer();
       drawParticles();
+      drawIntroHint();
       drawWinBanner();
     }
   }
