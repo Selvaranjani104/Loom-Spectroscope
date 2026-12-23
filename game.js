@@ -87,10 +87,16 @@
     player: {
       x: WORLD_WIDTH / 2,
       y: 345,
-      radius: 14,
-      speed: 225,
-      facingX: 1,
-      facingY: 0,
+      vx: 0,
+      vy: 0,
+      radius: 16,
+      maxSpeed: 235,
+      accel: 1650,
+      friction: 11,
+      facingX: 0,
+      facingY: 1,
+      walkCycle: 0,
+      moving: false,
     },
     pulses: [],
     particles: [],
@@ -110,6 +116,9 @@
     state.won = false;
     state.player.x = WORLD_WIDTH / 2;
     state.player.y = 345;
+    state.player.vx = 0;
+    state.player.vy = 0;
+    state.player.moving = false;
     state.pulses = [];
     state.particles = [];
     state.shards = level.shards.map((s) => ({
@@ -205,18 +214,38 @@
     if (state.keys.has("KeyA") || state.keys.has("ArrowLeft")) dx -= 1;
     if (state.keys.has("KeyD") || state.keys.has("ArrowRight")) dx += 1;
 
+    const p = state.player;
     if (dx !== 0 || dy !== 0) {
       const len = Math.hypot(dx, dy);
       dx /= len;
       dy /= len;
-      state.player.facingX = dx;
-      state.player.facingY = dy;
-      state.player.x += dx * state.player.speed * dt;
-      state.player.y += dy * state.player.speed * dt;
+      p.facingX = dx;
+      p.facingY = dy;
+      p.vx += dx * p.accel * dt;
+      p.vy += dy * p.accel * dt;
+      p.moving = true;
+    } else {
+      const damping = Math.exp(-p.friction * dt);
+      p.vx *= damping;
+      p.vy *= damping;
+      p.moving = Math.hypot(p.vx, p.vy) > 12;
     }
 
-    state.player.x = Math.max(30, Math.min(WORLD_WIDTH - 30, state.player.x));
-    state.player.y = Math.max(135, Math.min(WORLD_HEIGHT - 28, state.player.y));
+    const speed = Math.hypot(p.vx, p.vy);
+    if (speed > p.maxSpeed) {
+      p.vx = (p.vx / speed) * p.maxSpeed;
+      p.vy = (p.vy / speed) * p.maxSpeed;
+    }
+
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+
+    if (p.moving) {
+      p.walkCycle += dt * (8 + (speed / p.maxSpeed) * 5);
+    }
+
+    p.x = Math.max(36, Math.min(WORLD_WIDTH - 36, p.x));
+    p.y = Math.max(150, Math.min(WORLD_HEIGHT - 28, p.y));
 
     for (let i = state.pulses.length - 1; i >= 0; i -= 1) {
       const pulse = state.pulses[i];
@@ -693,35 +722,124 @@
 
   function drawPlayer() {
     const lens = LENSES[state.activeLens];
-    const { x, y, radius } = state.player;
+    const p = state.player;
+    const x = p.x;
+    const y = p.y;
 
-    const glow = ctx.createRadialGradient(x, y, 4, x, y, 80);
+    const bob = p.moving
+      ? Math.abs(Math.sin(p.walkCycle)) * -3.5
+      : Math.sin(state.time * 3) * 1.6;
+    const step = p.moving ? Math.sin(p.walkCycle) * 5 : 0;
+    const faceDir = p.facingX < -0.15 ? -1 : p.facingX > 0.15 ? 1 : 0;
+
+    // Lantern ambient glow
+    const lanternX = x + (faceDir !== 0 ? faceDir * 17 : 15);
+    const lanternY = y - 6 + bob * 0.7;
+    const glow = ctx.createRadialGradient(lanternX, lanternY, 3, lanternX, lanternY, 84);
     glow.addColorStop(0, lens.glow);
     glow.addColorStop(1, "rgba(0, 0, 0, 0)");
     ctx.fillStyle = glow;
     ctx.beginPath();
-    ctx.arc(x, y, 80, 0, Math.PI * 2);
+    ctx.arc(lanternX, lanternY, 84, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = "#fff7e8";
+    // Ground shadow
+    ctx.fillStyle = "rgba(18, 8, 22, 0.42)";
     ctx.beginPath();
-    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.ellipse(x, y + 18, 14, 5, 0, 0, Math.PI * 2);
     ctx.fill();
 
+    ctx.save();
+    ctx.translate(x, y + bob);
+
+    // Animated boots / feet
+    ctx.fillStyle = "#2d1a1c";
+    ctx.beginPath();
+    ctx.ellipse(-5, 14 + step * 0.6, 4.5, 3, 0, 0, Math.PI * 2);
+    ctx.ellipse(5, 14 - step * 0.6, 4.5, 3, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Weaver's cloak / tunic with subtle sway
+    const sway = p.moving ? Math.sin(p.walkCycle * 0.8) * 2.5 : Math.sin(state.time * 2) * 1;
+    ctx.fillStyle = "#2f5d7c";
+    ctx.beginPath();
+    ctx.moveTo(-10, -4);
+    ctx.lineTo(10, -4);
+    ctx.lineTo(13 + sway, 13);
+    ctx.lineTo(-13 + sway, 13);
+    ctx.closePath();
+    ctx.fill();
+
+    // Gold trim along cloak hem
     ctx.strokeStyle = "#f6c453";
     ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-12 + sway, 12);
+    ctx.lineTo(12 + sway, 12);
+    ctx.stroke();
+
+    // Scarf tinted with active spectroscope lens
+    ctx.fillStyle = lens.color;
+    ctx.fillRect(-10, -6, 20, 5);
+    ctx.beginPath();
+    ctx.moveTo(-4, -2);
+    ctx.lineTo(-8 + sway * 1.3, 6);
+    ctx.lineTo(-2 + sway * 1.3, 5);
+    ctx.closePath();
+    ctx.fill();
+
+    // Head
+    ctx.fillStyle = "#ffd9b8";
+    ctx.beginPath();
+    ctx.arc(0, -14, 9.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Eyes (unless facing straight up)
+    if (p.facingY > -0.65) {
+      const eyeShift = faceDir * 2.2;
+      ctx.fillStyle = "#26162e";
+      ctx.beginPath();
+      ctx.arc(-3.2 + eyeShift, -14, 1.5, 0, Math.PI * 2);
+      ctx.arc(3.2 + eyeShift, -14, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Pointed fantasy weaver hood / hat
+    ctx.fillStyle = "#5b3b8c";
+    ctx.beginPath();
+    ctx.moveTo(-12, -17);
+    ctx.quadraticCurveTo(0, -34, 12, -17);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = "#f6c453";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-12, -17);
+    ctx.lineTo(12, -17);
+    ctx.stroke();
+
+    // Handheld spectroscope prism lantern
+    const handX = faceDir !== 0 ? faceDir * 17 : 15;
+    ctx.strokeStyle = "#d99f5e";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(faceDir !== 0 ? faceDir * 8 : 8, 1);
+    ctx.lineTo(handX, -6);
     ctx.stroke();
 
     ctx.fillStyle = lens.color;
     ctx.beginPath();
-    ctx.arc(
-      x + state.player.facingX * 4,
-      y + state.player.facingY * 4,
-      6,
-      0,
-      Math.PI * 2
-    );
+    ctx.moveTo(handX, -13);
+    ctx.lineTo(handX + 5.5, -6);
+    ctx.lineTo(handX, 1);
+    ctx.lineTo(handX - 5.5, -6);
+    ctx.closePath();
     ctx.fill();
+    ctx.strokeStyle = "#fff7e8";
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    ctx.restore();
   }
 
   function drawParticles() {
