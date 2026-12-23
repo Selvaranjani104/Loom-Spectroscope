@@ -115,6 +115,7 @@
     bumpers: [],
     selectedBumper: -1,
     draggingBumper: false,
+    tangles: [],
     locks: [],
     lightPaths: [],
   };
@@ -152,6 +153,25 @@
     ];
     state.selectedBumper = -1;
     state.draggingBumper = false;
+
+    // Tangled warp thread obstacles (light beams must avoid these!)
+    const tangleSets = [
+      [
+        { x1: 390, y1: 350, x2: 455, y2: 405, hit: 0, hitX: 0, hitY: 0 },
+        { x1: 550, y1: 215, x2: 590, y2: 285, hit: 0, hitX: 0, hitY: 0 },
+      ],
+      [
+        { x1: 375, y1: 225, x2: 445, y2: 270, hit: 0, hitX: 0, hitY: 0 },
+        { x1: 530, y1: 365, x2: 595, y2: 420, hit: 0, hitX: 0, hitY: 0 },
+        { x1: 245, y1: 295, x2: 315, y2: 335, hit: 0, hitX: 0, hitY: 0 },
+      ],
+      [
+        { x1: 355, y1: 365, x2: 425, y2: 420, hit: 0, hitX: 0, hitY: 0 },
+        { x1: 495, y1: 220, x2: 560, y2: 275, hit: 0, hitX: 0, hitY: 0 },
+        { x1: 610, y1: 315, x2: 660, y2: 370, hit: 0, hitX: 0, hitY: 0 },
+      ],
+    ];
+    state.tangles = tangleSets[index] || tangleSets[0];
 
     // Elemental locks with unique absorption lines per level
     const lockSets = [
@@ -1195,6 +1215,10 @@
       lock.flash = Math.max(0, (lock.flash || 0) - dt * 0.9);
     }
 
+    for (const t of state.tangles) {
+      t.hit = Math.max(0, t.hit - dt * 3);
+    }
+
     const paths = [];
     for (const band of bands) {
       let ox = nodeB.x;
@@ -1218,6 +1242,16 @@
           }
         }
 
+        // Check tangled warp thread obstacles (block & spark on contact)
+        for (const tangle of state.tangles) {
+          const hit = raySegmentHit(ox, oy, dx, dy, tangle.x1, tangle.y1, tangle.x2, tangle.y2);
+          if (hit && hit.t < bestT) {
+            bestT = hit.t;
+            hitType = "tangle";
+            hitInfo = { ...hit, tangle };
+          }
+        }
+
         // Check elemental locks
         for (const lock of state.locks) {
           if (lock.unlocked) continue;
@@ -1235,6 +1269,17 @@
         }
 
         pts.push({ x: hitInfo.x, y: hitInfo.y });
+
+        if (hitType === "tangle") {
+          const tangle = hitInfo.tangle;
+          tangle.hit = 1;
+          tangle.hitX = hitInfo.x;
+          tangle.hitY = hitInfo.y;
+          if (Math.random() < 0.25) {
+            spawnSparkles(hitInfo.x, hitInfo.y, "#ff7b8a", 2);
+          }
+          break;
+        }
 
         if (hitType === "lock") {
           const lock = hitInfo.lock;
@@ -1485,10 +1530,65 @@
     ctx.restore();
   }
 
+  function drawTangles() {
+    for (const t of state.tangles) {
+      ctx.save();
+      const mx = (t.x1 + t.x2) / 2;
+      const my = (t.y1 + t.y2) / 2;
+
+      // Multi-strand twisted warp threads
+      const strands = [
+        { color: "#7a233d", offset: -4, width: 4 },
+        { color: "#c94c6f", offset: 0, width: 2.8 },
+        { color: "#3b1b3a", offset: 4, width: 3 },
+      ];
+      for (const s of strands) {
+        ctx.strokeStyle = t.hit > 0.2 ? "#ff9e7d" : s.color;
+        ctx.lineWidth = s.width;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(t.x1, t.y1);
+        ctx.quadraticCurveTo(
+          mx + Math.sin(state.time * 4 + s.offset) * 6 + s.offset,
+          my + Math.cos(state.time * 3.5 + s.offset) * 6 - s.offset,
+          t.x2,
+          t.y2
+        );
+        ctx.stroke();
+      }
+
+      // Anchor pegs
+      ctx.fillStyle = "#5c3b28";
+      ctx.strokeStyle = "#d99f5e";
+      ctx.lineWidth = 1.5;
+      for (const [px, py] of [[t.x1, t.y1], [t.x2, t.y2]]) {
+        ctx.beginPath();
+        ctx.arc(px, py, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Collision flare when a light beam touches the tangled thread
+      if (t.hit > 0.1) {
+        const flare = ctx.createRadialGradient(t.hitX, t.hitY, 2, t.hitX, t.hitY, 22);
+        flare.addColorStop(0, "rgba(255, 230, 170, 0.95)");
+        flare.addColorStop(0.5, "rgba(255, 92, 120, 0.55)");
+        flare.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.globalAlpha = t.hit;
+        ctx.fillStyle = flare;
+        ctx.beginPath();
+        ctx.arc(t.hitX, t.hitY, 22, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+
   function render() {
     drawWeavingLoft();
     drawSpectroscope();
     drawReflectedBeams();
+    drawTangles();
     drawBumpersAndLocks();
     if (state.screen === "playing") {
       drawPulses();
