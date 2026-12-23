@@ -111,6 +111,9 @@
       angleDeg: 0,
       spread: 0.55,
     },
+    bumpers: [],
+    locks: [],
+    lightPaths: [],
   };
 
   function showScreen(screenName) {
@@ -136,6 +139,20 @@
       revealed: 0,
       collected: false,
     }));
+
+    // Angled bumper walls for reflecting spectroscope beams
+    state.bumpers = [
+      { x1: 210, y1: 355, x2: 295, y2: 430 },
+      { x1: 425, y1: 470, x2: 535, y2: 435 },
+      { x1: 110, y1: 225, x2: 190, y2: 295 },
+    ];
+
+    // Elemental locks (only unlockable by indirect reflected beams: bounces >= 1)
+    state.locks = [
+      { x: 350, y: 280, radius: 18, lens: "cyan", charge: 0, unlocked: false, blocked: 0 },
+      { x: 520, y: 315, radius: 18, lens: "amber", charge: 0, unlocked: false, blocked: 0 },
+    ];
+    state.lightPaths = [];
 
     levelCards.forEach((card, i) => {
       card.classList.toggle("selected", i === index);
@@ -287,28 +304,8 @@
     }
 
     // Check if dispersed spectroscope bands reveal matching shards
-    const baseAngle = Math.PI * 0.72 + (state.spectro.angleDeg * Math.PI) / 180;
-    const spreadRad = 0.08 + state.spectro.spread * 0.34;
-    const bandDefs = [
-      { lens: "violet", angle: baseAngle - spreadRad },
-      { lens: "cyan", angle: baseAngle },
-      { lens: "amber", angle: baseAngle + spreadRad },
-    ];
-    for (const shard of state.shards) {
-      if (shard.collected) continue;
-      const sx = shard.x - state.spectro.nodeB.x;
-      const sy = shard.y - state.spectro.nodeB.y;
-      const dist = Math.hypot(sx, sy);
-      if (dist > 600) continue;
-      const shardAngle = Math.atan2(sy, sx);
-      for (const band of bandDefs) {
-        if (band.lens !== shard.lens) continue;
-        const diff = Math.abs(Math.atan2(Math.sin(shardAngle - band.angle), Math.cos(shardAngle - band.angle)));
-        if (diff < 0.12) {
-          shard.revealed = Math.max(shard.revealed, 0.95);
-        }
-      }
-    }
+    // and trace light reflections against angled bumper walls & elemental locks
+    computeLightReflections(dt);
 
     // Update spectroscope pulses
     for (let i = state.pulses.length - 1; i >= 0; i -= 1) {
@@ -1085,9 +1082,239 @@
     ctx.restore();
   }
 
+  function raySegmentHit(ox, oy, dx, dy, x1, y1, x2, y2) {
+    const sx = x2 - x1;
+    const sy = y2 - y1;
+    const denom = dx * sy - dy * sx;
+    if (Math.abs(denom) < 1e-6) return null;
+    const qpx = x1 - ox;
+    const qpy = y1 - oy;
+    const t = (qpx * sy - qpy * sx) / denom;
+    const u = (qpx * dy - qpy * dx) / denom;
+    if (t > 1.5 && u >= 0 && u <= 1) {
+      const nx = -sy;
+      const ny = sx;
+      const nlen = Math.hypot(nx, ny);
+      return {
+        t,
+        x: ox + dx * t,
+        y: oy + dy * t,
+        nx: nx / nlen,
+        ny: ny / nlen,
+      };
+    }
+    return null;
+  }
+
+  function rayCircleHit(ox, oy, dx, dy, cx, cy, r) {
+    const fx = ox - cx;
+    const fy = oy - cy;
+    const b = 2 * (fx * dx + fy * dy);
+    const c = fx * fx + fy * fy - r * r;
+    let disc = b * b - 4 * c;
+    if (disc < 0) return null;
+    disc = Math.sqrt(disc);
+    const t = (-b - disc) / 2;
+    if (t > 1.5) {
+      return { t, x: ox + dx * t, y: oy + dy * t };
+    }
+    return null;
+  }
+
+  function computeLightReflections(dt) {
+    const { nodeB, angleDeg, spread } = state.spectro;
+    const baseAngle = Math.PI * 0.72 + (angleDeg * Math.PI) / 180;
+    const spreadRad = 0.08 + spread * 0.34;
+
+    const bands = [
+      { lens: "violet", color: "#d9b3ff", angle: baseAngle - spreadRad },
+      { lens: "cyan", color: "#8ef2ff", angle: baseAngle },
+      { lens: "amber", color: "#ffd58a", angle: baseAngle + spreadRad },
+    ];
+
+    for (const lock of state.locks) {
+      lock.blocked = Math.max(0, lock.blocked - dt * 2.5);
+    }
+
+    const paths = [];
+    for (const band of bands) {
+      let ox = nodeB.x;
+      let oy = nodeB.y;
+      let dx = Math.cos(band.angle);
+      let dy = Math.sin(band.angle);
+      const pts = [{ x: ox, y: oy }];
+
+      for (let bounce = 0; bounce < 4; bounce += 1) {
+        let bestT = 560;
+        let hitType = null;
+        let hitInfo = null;
+
+        // Check angled bumper walls
+        for (const b of state.bumpers) {
+          const hit = raySegmentHit(ox, oy, dx, dy, b.x1, b.y1, b.x2, b.y2);
+          if (hit && hit.t < bestT) {
+            bestT = hit.t;
+            hitType = "bumper";
+            hitInfo = hit;
+          }
+        }
+
+        // Check elemental locks
+        for (const lock of state.locks) {
+          if (lock.unlocked) continue;
+          const hit = rayCircleHit(ox, oy, dx, dy, lock.x, lock.y, lock.radius);
+          if (hit && hit.t < bestT) {
+            bestT = hit.t;
+            hitType = "lock";
+            hitInfo = { ...hit, lock };
+          }
+        }
+
+        if (!hitType) {
+          pts.push({ x: ox + dx * bestT, y: oy + dy * bestT });
+          break;
+        }
+
+        pts.push({ x: hitInfo.x, y: hitInfo.y });
+
+        if (hitType === "lock") {
+          const lock = hitInfo.lock;
+          if (bounce === 0) {
+            // Direct contact prevented! Only indirect rebounds unlock elemental locks.
+            lock.blocked = 1;
+          } else if (lock.lens === band.lens) {
+            lock.charge = Math.min(1, lock.charge + dt * 0.85);
+            if (lock.charge >= 1) {
+              lock.unlocked = true;
+              spawnSparkles(lock.x, lock.y, LENSES[lock.lens].color, 22);
+            }
+          }
+          break;
+        }
+
+        // Reflect ray off angled bumper wall: R = D - 2(D·N)N
+        const dot = dx * hitInfo.nx + dy * hitInfo.ny;
+        dx = dx - 2 * dot * hitInfo.nx;
+        dy = dy - 2 * dot * hitInfo.ny;
+        ox = hitInfo.x + dx * 2;
+        oy = hitInfo.y + dy * 2;
+      }
+
+      paths.push({ lens: band.lens, color: band.color, pts });
+    }
+
+    state.lightPaths = paths;
+  }
+
+  function drawBumpersAndLocks() {
+    // Draw angled bumper walls
+    for (const b of state.bumpers) {
+      ctx.save();
+      ctx.strokeStyle = "#f6c453";
+      ctx.lineWidth = 10;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(b.x1, b.y1);
+      ctx.lineTo(b.x2, b.y2);
+      ctx.stroke();
+
+      ctx.strokeStyle = "#c8f4ff";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(b.x1, b.y1);
+      ctx.lineTo(b.x2, b.y2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Draw elemental locks
+    for (const lock of state.locks) {
+      const color = LENSES[lock.lens].color;
+      ctx.save();
+      ctx.translate(lock.x, lock.y);
+
+      if (lock.unlocked) {
+        ctx.globalAlpha = 0.55;
+      }
+
+      // Base ring
+      ctx.fillStyle = "#2b161e";
+      ctx.strokeStyle = lock.blocked > 0.1 ? "#ff5c77" : color;
+      ctx.lineWidth = lock.unlocked ? 2 : 3.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, lock.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Charge arc
+      if (!lock.unlocked && lock.charge > 0) {
+        ctx.strokeStyle = "#fff7e8";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, lock.radius + 5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * lock.charge);
+        ctx.stroke();
+      }
+
+      // Inner crystal diamond
+      ctx.fillStyle = lock.unlocked ? "#4fe0a7" : color;
+      ctx.beginPath();
+      ctx.moveTo(0, -8);
+      ctx.lineTo(7, 0);
+      ctx.lineTo(0, 8);
+      ctx.lineTo(-7, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      // Small label when direct beam is blocked
+      if (lock.blocked > 0.15 && !lock.unlocked) {
+        ctx.globalAlpha = lock.blocked;
+        ctx.fillStyle = "#ff9ea9";
+        ctx.font = "700 10px 'Segoe UI', system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("BOUNCE", 0, -lock.radius - 8);
+      }
+      ctx.restore();
+    }
+  }
+
+  function drawReflectedBeams() {
+    if (!state.lightPaths.length) return;
+    ctx.save();
+    ctx.globalCompositeOperation = "screen";
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+
+    for (const path of state.lightPaths) {
+      if (path.pts.length < 2) continue;
+      ctx.strokeStyle = path.color;
+      ctx.globalAlpha = 0.78;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(path.pts[0].x, path.pts[0].y);
+      for (let i = 1; i < path.pts.length; i += 1) {
+        ctx.lineTo(path.pts[i].x, path.pts[i].y);
+      }
+      ctx.stroke();
+
+      // Subtle white core along bounced segments
+      ctx.strokeStyle = "#ffffff";
+      ctx.globalAlpha = 0.55;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(path.pts[0].x, path.pts[0].y);
+      for (let i = 1; i < path.pts.length; i += 1) {
+        ctx.lineTo(path.pts[i].x, path.pts[i].y);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   function render() {
     drawWeavingLoft();
     drawSpectroscope();
+    drawReflectedBeams();
+    drawBumpersAndLocks();
     if (state.screen === "playing") {
       drawPulses();
       drawShards();
