@@ -982,16 +982,24 @@
 
   function drawWinBanner() {
     if (!state.won || state.screen !== "playing") return;
+    const isLast = state.selectedLevel >= LEVELS.length - 1;
+    const title = isLast
+      ? "All Chambers Restored!"
+      : `Level ${state.selectedLevel + 1} Completed!`;
+    const sub = isLast
+      ? "Press R to replay or Esc for Main Menu"
+      : "Press N for Next Level · R to replay · Esc for Menu";
+
     ctx.save();
-    ctx.fillStyle = "rgba(34, 21, 56, 0.84)";
-    ctx.fillRect(0, WORLD_HEIGHT / 2 - 58, WORLD_WIDTH, 116);
+    ctx.fillStyle = "rgba(34, 21, 56, 0.88)";
+    ctx.fillRect(0, WORLD_HEIGHT / 2 - 60, WORLD_WIDTH, 120);
     ctx.textAlign = "center";
     ctx.fillStyle = "#ffe08a";
     ctx.font = "700 32px Georgia, serif";
-    ctx.fillText("Tapestry Restored!", WORLD_WIDTH / 2, WORLD_HEIGHT / 2 - 8);
+    ctx.fillText(title, WORLD_WIDTH / 2, WORLD_HEIGHT / 2 - 8);
     ctx.fillStyle = "#e6d8f7";
     ctx.font = "500 16px 'Segoe UI', system-ui, sans-serif";
-    ctx.fillText("Press R to replay or Esc for Main Menu", WORLD_WIDTH / 2, WORLD_HEIGHT / 2 + 26);
+    ctx.fillText(sub, WORLD_WIDTH / 2, WORLD_HEIGHT / 2 + 26);
     ctx.restore();
   }
 
@@ -1760,6 +1768,11 @@
     if (event.code === "Digit2") setLens("cyan");
     if (event.code === "Digit3") setLens("amber");
     if (event.code === "KeyR" && state.screen === "playing") loadLevel(state.selectedLevel);
+    if (event.code === "KeyN" && state.screen === "playing" && state.won) {
+      const next = (state.selectedLevel + 1) % LEVELS.length;
+      loadLevel(next);
+      showFeedback(`Entered Level ${next + 1}: ${LEVELS[next].name}`, "success");
+    }
     if (event.code === "Space" && state.screen === "playing") emitPulse();
   });
 
