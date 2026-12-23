@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Loom Spectroscope</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="game-shell">
+    <header class="hud" aria-label="Game HUD">
+      <div class="hud-brand">
+        <span class="prism-dot" aria-hidden="true"></span>
+        <span class="title-text">Loom Spectroscope</span>
+      </div>
+      <div class="hud-stats">
+        <div class="stat-pill">
+          <span class="stat-label">Chamber</span>
+          <span id="level-label" class="stat-value">Sunlit Atrium</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">Shards</span>
+          <span id="shard-count" class="stat-value">0 / 6</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">Lens</span>
+          <span id="lens-label" class="stat-value">Cyan</span>
+        </div>
+        <button id="menu-btn" class="hud-btn" type="button">Menu</button>
+      </div>
+    </header>
+
+    <div class="canvas-frame">
+      <canvas id="game-canvas" width="960" height="540" aria-label="Loom Spectroscope tapestry weaving loft">
+        Your browser does not support HTML5 Canvas.
+      </canvas>
+
+      <!-- Main Menu Screen -->
+      <section id="main-menu" class="screen-overlay" aria-label="Main Menu">
+        <div class="title-banner">
+          <div class="crest-badge" aria-hidden="true">✦ ◈ ✦</div>
+          <p class="eyebrow">A Fantasy Weaving Adventure</p>
+          <h1 class="game-title">Loom Spectroscope</h1>
+          <p class="tagline">Reveal hidden spectral threads woven across the sunlit tapestry loft.</p>
+          <div class="menu-actions">
+            <button id="play-btn" class="btn-primary" type="button">Play</button>
+            <button id="levels-btn" class="btn-secondary" type="button">Level Selection</button>
+            <button id="instructions-btn" class="btn-secondary" type="button">Instructions</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Level Selection Modal -->
+      <section id="levels-modal" class="screen-overlay hidden" aria-label="Level Selection">
+        <div class="modal-card">
+          <p class="eyebrow">Choose a Chamber</p>
+          <h2>Level Selection</h2>
+          <div class="level-grid">
+            <button class="level-card selected" data-level="0" type="button">
+              <span class="level-num">I</span>
+              <span class="level-name">Sunlit Atrium</span>
+              <span class="level-meta">6 Shards · Calm</span>
+            </button>
+            <button class="level-card" data-level="1" type="button">
+              <span class="level-num">II</span>
+              <span class="level-name">Indigo Dye Gallery</span>
+              <span class="level-meta">7 Shards · Balanced</span>
+            </button>
+            <button class="level-card" data-level="2" type="button">
+              <span class="level-num">III</span>
+              <span class="level-name">Prism Spire</span>
+              <span class="level-meta">8 Shards · Master</span>
+            </button>
+          </div>
+          <div class="modal-footer">
+            <button id="levels-back-btn" class="btn-secondary" type="button">Back</button>
+            <button id="levels-play-btn" class="btn-primary" type="button">Enter Chamber</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Instructions Modal -->
+      <section id="instructions-modal" class="screen-overlay hidden" aria-label="Instructions">
+        <div class="modal-card">
+          <p class="eyebrow">Weaver's Guide</p>
+          <h2>Instructions</h2>
+          <ul class="guide-list">
+            <li><kbd>WASD</kbd> / <kbd>Arrows</kbd> — Glide across the tapestry weaving loft.</li>
+            <li><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> — Switch your spectroscope lens (Violet, Cyan, Amber).</li>
+            <li><kbd>Space</kbd> or <strong>Click</strong> — Cast a spectral pulse to reveal hidden loom shards matching your lens.</li>
+            <li>Collect every shard to restore the chamber's tapestry!</li>
+            <li><kbd>R</kbd> — Reset the current chamber.</li>
+          </ul>
+          <div class="modal-footer">
+            <button id="instructions-back-btn" class="btn-primary" type="button">Got It</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <footer class="controls-bar">
+      <div class="lens-switcher" role="group" aria-label="Spectroscope lens selection">
+        <button class="lens-btn" data-lens="violet" type="button">1 · Violet</button>
+        <button class="lens-btn active" data-lens="cyan" type="button">2 · Cyan</button>
+        <button class="lens-btn" data-lens="amber" type="button">3 · Amber</button>
+      </div>
+      <p class="hint">Space / Click: Pulse · R: Reset · Esc: Menu</p>
+    </footer>
+  </main>
+
+  <script src="game.js"></script>
+</body>
+</html>
