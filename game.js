@@ -147,11 +147,24 @@
       { x1: 110, y1: 225, x2: 190, y2: 295 },
     ];
 
-    // Elemental locks (only unlockable by indirect reflected beams: bounces >= 1)
-    state.locks = [
-      { x: 350, y: 280, radius: 18, lens: "cyan", charge: 0, unlocked: false, blocked: 0 },
-      { x: 520, y: 315, radius: 18, lens: "amber", charge: 0, unlocked: false, blocked: 0 },
+    // Elemental locks with unique absorption lines per level
+    const lockSets = [
+      [
+        { x: 350, y: 280, radius: 20, lens: "cyan", charge: 0, unlocked: false, blocked: 0, flash: 0 },
+        { x: 520, y: 315, radius: 20, lens: "amber", charge: 0, unlocked: false, blocked: 0, flash: 0 },
+      ],
+      [
+        { x: 315, y: 265, radius: 20, lens: "violet", charge: 0, unlocked: false, blocked: 0, flash: 0 },
+        { x: 470, y: 330, radius: 20, lens: "cyan", charge: 0, unlocked: false, blocked: 0, flash: 0 },
+        { x: 605, y: 290, radius: 20, lens: "amber", charge: 0, unlocked: false, blocked: 0, flash: 0 },
+      ],
+      [
+        { x: 290, y: 315, radius: 20, lens: "violet", charge: 0, unlocked: false, blocked: 0, flash: 0 },
+        { x: 445, y: 260, radius: 20, lens: "cyan", charge: 0, unlocked: false, blocked: 0, flash: 0 },
+        { x: 575, y: 345, radius: 20, lens: "amber", charge: 0, unlocked: false, blocked: 0, flash: 0 },
+      ],
     ];
+    state.locks = lockSets[index] || lockSets[0];
     state.lightPaths = [];
 
     levelCards.forEach((card, i) => {
@@ -1168,6 +1181,7 @@
 
     for (const lock of state.locks) {
       lock.blocked = Math.max(0, lock.blocked - dt * 2.5);
+      lock.flash = Math.max(0, (lock.flash || 0) - dt * 0.9);
     }
 
     const paths = [];
@@ -1220,7 +1234,16 @@
             lock.charge = Math.min(1, lock.charge + dt * 0.85);
             if (lock.charge >= 1) {
               lock.unlocked = true;
-              spawnSparkles(lock.x, lock.y, LENSES[lock.lens].color, 22);
+              lock.flash = 1;
+              spawnSparkles(lock.x, lock.y, LENSES[lock.lens].color, 26);
+              state.pulses.push({
+                x: lock.x,
+                y: lock.y,
+                radius: 12,
+                maxRadius: 150,
+                speed: 260,
+                lens: lock.lens,
+              });
             }
           }
           break;
@@ -1261,6 +1284,13 @@
       ctx.restore();
     }
 
+    // Unique absorption line patterns for each elemental lock type
+    const absorptionLines = {
+      violet: [0.16, 0.28, 0.72],
+      cyan: [0.34, 0.50, 0.64],
+      amber: [0.22, 0.58, 0.84],
+    };
+
     // Draw elemental locks
     for (const lock of state.locks) {
       const color = LENSES[lock.lens].color;
@@ -1268,13 +1298,24 @@
       ctx.translate(lock.x, lock.y);
 
       if (lock.unlocked) {
-        ctx.globalAlpha = 0.55;
+        ctx.globalAlpha = 0.72;
+      }
+
+      // Outer match glow halo when unlocked
+      if (lock.unlocked) {
+        const halo = ctx.createRadialGradient(0, 0, 4, 0, 0, lock.radius + 16);
+        halo.addColorStop(0, LENSES[lock.lens].glow);
+        halo.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(0, 0, lock.radius + 16, 0, Math.PI * 2);
+        ctx.fill();
       }
 
       // Base ring
-      ctx.fillStyle = "#2b161e";
-      ctx.strokeStyle = lock.blocked > 0.1 ? "#ff5c77" : color;
-      ctx.lineWidth = lock.unlocked ? 2 : 3.5;
+      ctx.fillStyle = "#24121d";
+      ctx.strokeStyle = lock.blocked > 0.1 ? "#ff5c77" : lock.unlocked ? "#4fe0a7" : color;
+      ctx.lineWidth = lock.unlocked ? 2.5 : 3.5;
       ctx.beginPath();
       ctx.arc(0, 0, lock.radius, 0, Math.PI * 2);
       ctx.fill();
@@ -1292,20 +1333,46 @@
       // Inner crystal diamond
       ctx.fillStyle = lock.unlocked ? "#4fe0a7" : color;
       ctx.beginPath();
-      ctx.moveTo(0, -8);
-      ctx.lineTo(7, 0);
-      ctx.lineTo(0, 8);
-      ctx.lineTo(-7, 0);
+      ctx.moveTo(0, -9);
+      ctx.lineTo(8, 0);
+      ctx.lineTo(0, 9);
+      ctx.lineTo(-8, 0);
       ctx.closePath();
       ctx.fill();
 
-      // Small label when direct beam is blocked
+      // Miniature absorption-line signature bar below the lock
+      const barW = 36;
+      const barH = 7;
+      const barX = -barW / 2;
+      const barY = lock.radius + 6;
+      ctx.fillStyle = "rgba(18, 10, 26, 0.88)";
+      ctx.fillRect(barX, barY, barW, barH);
+      ctx.fillStyle = color;
+      ctx.globalAlpha = lock.unlocked ? 0.9 : 0.7;
+      ctx.fillRect(barX + 1, barY + 1, barW - 2, barH - 2);
+      ctx.globalAlpha = 1;
+      // Dark absorption lines unique to each element
+      ctx.fillStyle = "#160a1e";
+      for (const frac of absorptionLines[lock.lens] || []) {
+        ctx.fillRect(barX + frac * barW - 1, barY, 2.2, barH);
+      }
+
+      // Floating feedback when blocked directly
       if (lock.blocked > 0.15 && !lock.unlocked) {
         ctx.globalAlpha = lock.blocked;
         ctx.fillStyle = "#ff9ea9";
         ctx.font = "700 10px 'Segoe UI', system-ui, sans-serif";
         ctx.textAlign = "center";
         ctx.fillText("BOUNCE", 0, -lock.radius - 8);
+      }
+
+      // Match celebration flash text when unlocked
+      if (lock.flash > 0.05) {
+        ctx.globalAlpha = lock.flash;
+        ctx.fillStyle = "#ffe49e";
+        ctx.font = "700 11px 'Segoe UI', system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("MATCHED!", 0, -lock.radius - 10 - (1 - lock.flash) * 14);
       }
       ctx.restore();
     }
