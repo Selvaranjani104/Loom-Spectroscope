@@ -104,7 +104,17 @@
         <button class="lens-btn active" data-lens="cyan" type="button">2 · Cyan</button>
         <button class="lens-btn" data-lens="amber" type="button">3 · Amber</button>
       </div>
-      <p class="hint">Space / Click: Pulse · R: Reset · Esc: Menu</p>
+      <div class="spectro-controls" aria-label="Shuttle-weft spectroscope controls">
+        <label class="slider-control">
+          <span>Beam <strong id="angle-val">0°</strong></span>
+          <input id="beam-angle" type="range" min="-35" max="35" value="0" />
+        </label>
+        <label class="slider-control">
+          <span>Spread <strong id="spread-val">55%</strong></span>
+          <input id="beam-spread" type="range" min="15" max="100" value="55" />
+        </label>
+      </div>
+      <p class="hint">Q/E: Aim · Space/Click: Pulse</p>
     </footer>
   </main>
 

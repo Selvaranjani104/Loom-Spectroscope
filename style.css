@@ -380,6 +380,38 @@ kbd {
   box-shadow: 0 0 12px rgba(255, 190, 92, 0.28);
 }
 
+.spectro-controls {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.slider-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  color: var(--muted);
+  background: var(--panel);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 9px;
+  padding: 5px 10px;
+}
+
+.slider-control strong {
+  color: var(--gold);
+  min-width: 34px;
+  display: inline-block;
+  text-align: right;
+}
+
+.slider-control input[type="range"] {
+  width: 82px;
+  accent-color: var(--gold);
+  cursor: pointer;
+}
+
 .hint {
   color: var(--muted);
   font-size: 0.85rem;

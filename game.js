@@ -19,6 +19,10 @@
   const lensLabelEl = document.getElementById("lens-label");
   const lensButtons = Array.from(document.querySelectorAll(".lens-btn"));
   const levelCards = Array.from(document.querySelectorAll(".level-card"));
+  const beamAngleInput = document.getElementById("beam-angle");
+  const beamSpreadInput = document.getElementById("beam-spread");
+  const angleValEl = document.getElementById("angle-val");
+  const spreadValEl = document.getElementById("spread-val");
 
   const WORLD_WIDTH = 960;
   const WORLD_HEIGHT = 540;
@@ -101,6 +105,12 @@
     pulses: [],
     particles: [],
     shards: [],
+    spectro: {
+      nodeA: { x: 245, y: 232 }, // Shuttle emitter node
+      nodeB: { x: 715, y: 256 }, // Weft prism node
+      angleDeg: 0,
+      spread: 0.55,
+    },
   };
 
   function showScreen(screenName) {
@@ -264,6 +274,43 @@
       p.vy = 0;
     }
 
+    // Update spectroscope light angle with Q / E keys
+    if (state.keys.has("KeyQ")) {
+      state.spectro.angleDeg = Math.max(-35, state.spectro.angleDeg - 48 * dt);
+      beamAngleInput.value = Math.round(state.spectro.angleDeg);
+      angleValEl.textContent = `${Math.round(state.spectro.angleDeg)}°`;
+    }
+    if (state.keys.has("KeyE")) {
+      state.spectro.angleDeg = Math.min(35, state.spectro.angleDeg + 48 * dt);
+      beamAngleInput.value = Math.round(state.spectro.angleDeg);
+      angleValEl.textContent = `${Math.round(state.spectro.angleDeg)}°`;
+    }
+
+    // Check if dispersed spectroscope bands reveal matching shards
+    const baseAngle = Math.PI * 0.72 + (state.spectro.angleDeg * Math.PI) / 180;
+    const spreadRad = 0.08 + state.spectro.spread * 0.34;
+    const bandDefs = [
+      { lens: "violet", angle: baseAngle - spreadRad },
+      { lens: "cyan", angle: baseAngle },
+      { lens: "amber", angle: baseAngle + spreadRad },
+    ];
+    for (const shard of state.shards) {
+      if (shard.collected) continue;
+      const sx = shard.x - state.spectro.nodeB.x;
+      const sy = shard.y - state.spectro.nodeB.y;
+      const dist = Math.hypot(sx, sy);
+      if (dist > 600) continue;
+      const shardAngle = Math.atan2(sy, sx);
+      for (const band of bandDefs) {
+        if (band.lens !== shard.lens) continue;
+        const diff = Math.abs(Math.atan2(Math.sin(shardAngle - band.angle), Math.cos(shardAngle - band.angle)));
+        if (diff < 0.12) {
+          shard.revealed = Math.max(shard.revealed, 0.95);
+        }
+      }
+    }
+
+    // Update spectroscope pulses
     for (let i = state.pulses.length - 1; i >= 0; i -= 1) {
       const pulse = state.pulses[i];
       pulse.radius += pulse.speed * dt;
@@ -886,8 +933,117 @@
     ctx.restore();
   }
 
+  function drawSpectroscope() {
+    const { nodeA, nodeB, angleDeg, spread } = state.spectro;
+    const winX = WORLD_WIDTH / 2;
+    const winY = 185;
+
+    ctx.save();
+    ctx.globalCompositeOperation = "screen";
+
+    // 1. Incoming golden daylight entering Node A (Shuttle Emitter)
+    const entryGrad = ctx.createLinearGradient(winX, winY, nodeA.x, nodeA.y);
+    entryGrad.addColorStop(0, "rgba(255, 240, 170, 0.55)");
+    entryGrad.addColorStop(1, "rgba(255, 224, 130, 0.3)");
+    ctx.strokeStyle = entryGrad;
+    ctx.lineWidth = 10;
+    ctx.beginPath();
+    ctx.moveTo(winX, winY);
+    ctx.lineTo(nodeA.x, nodeA.y);
+    ctx.stroke();
+
+    // 2. Focused white/gold bridge beam from Node A to Node B
+    const bridgeGrad = ctx.createLinearGradient(nodeA.x, nodeA.y, nodeB.x, nodeB.y);
+    bridgeGrad.addColorStop(0, "rgba(255, 248, 220, 0.7)");
+    bridgeGrad.addColorStop(0.5, "rgba(180, 245, 255, 0.55)");
+    bridgeGrad.addColorStop(1, "rgba(255, 240, 190, 0.75)");
+    ctx.strokeStyle = bridgeGrad;
+    ctx.lineWidth = 5 + Math.sin(state.time * 4) * 1.2;
+    ctx.beginPath();
+    ctx.moveTo(nodeA.x, nodeA.y);
+    ctx.lineTo(nodeB.x, nodeB.y);
+    ctx.stroke();
+
+    // 3. Dispersed spectral light bands exiting Node B (Weft Prism)
+    const baseAngle = Math.PI * 0.72 + (angleDeg * Math.PI) / 180;
+    const spreadRad = 0.08 + spread * 0.34;
+    const bands = [
+      { color: "rgba(197, 140, 255, 0.28)", angle: baseAngle - spreadRad },
+      { color: "rgba(92, 230, 255, 0.28)", angle: baseAngle },
+      { color: "rgba(255, 190, 92, 0.28)", angle: baseAngle + spreadRad },
+    ];
+    for (const band of bands) {
+      const length = 540;
+      const halfCone = 0.055 + spread * 0.05;
+      ctx.fillStyle = band.color;
+      ctx.beginPath();
+      ctx.moveTo(nodeB.x, nodeB.y);
+      ctx.lineTo(
+        nodeB.x + Math.cos(band.angle - halfCone) * length,
+        nodeB.y + Math.sin(band.angle - halfCone) * length
+      );
+      ctx.lineTo(
+        nodeB.x + Math.cos(band.angle + halfCone) * length,
+        nodeB.y + Math.sin(band.angle + halfCone) * length
+      );
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // 4. Draw Node A (Shuttle Emitter) & Node B (Weft Prism)
+    drawSpectroNode(nodeA.x, nodeA.y, "#ffe08a", "A");
+    drawSpectroNode(nodeB.x, nodeB.y, "#8ef2ff", "B");
+  }
+
+  function drawSpectroNode(x, y, color, label) {
+    ctx.save();
+    ctx.translate(x, y);
+
+    // Outer halo
+    const halo = ctx.createRadialGradient(0, 0, 3, 0, 0, 28);
+    halo.addColorStop(0, color);
+    halo.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.globalAlpha = 0.45;
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(0, 0, 28, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    // Brass ring
+    ctx.fillStyle = "#3a1e18";
+    ctx.strokeStyle = "#f6c453";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, 14, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Rotating prism crystal inside node
+    ctx.save();
+    ctx.rotate(state.time * 1.1);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(0, -8);
+    ctx.lineTo(7, 0);
+    ctx.lineTo(0, 8);
+    ctx.lineTo(-7, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // Node badge label
+    ctx.fillStyle = "#fff7e8";
+    ctx.font = "700 10px 'Segoe UI', system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(label, 0, 26);
+    ctx.restore();
+  }
+
   function render() {
     drawWeavingLoft();
+    drawSpectroscope();
     if (state.screen === "playing") {
       drawPulses();
       drawShards();
@@ -922,6 +1078,17 @@
 
   lensButtons.forEach((btn) => {
     btn.addEventListener("click", () => setLens(btn.dataset.lens));
+  });
+
+  beamAngleInput.addEventListener("input", () => {
+    state.spectro.angleDeg = Number(beamAngleInput.value);
+    angleValEl.textContent = `${state.spectro.angleDeg}°`;
+  });
+
+  beamSpreadInput.addEventListener("input", () => {
+    const val = Number(beamSpreadInput.value);
+    state.spectro.spread = val / 100;
+    spreadValEl.textContent = `${val}%`;
   });
 
   function getCanvasCoords(event) {
