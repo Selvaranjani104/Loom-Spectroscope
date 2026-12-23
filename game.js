@@ -15,6 +15,7 @@
   const menuBtn = document.getElementById("menu-btn");
 
   const levelLabelEl = document.getElementById("level-label");
+  const lockCountEl = document.getElementById("lock-count");
   const shardCountEl = document.getElementById("shard-count");
   const lensLabelEl = document.getElementById("lens-label");
   const lensButtons = Array.from(document.querySelectorAll(".lens-btn"));
@@ -191,7 +192,11 @@
   function updateHud() {
     const level = LEVELS[state.selectedLevel];
     const collected = state.shards.filter((s) => s.collected).length;
+    const matched = state.locks.filter((l) => l.unlocked).length;
     levelLabelEl.textContent = level.name;
+    if (lockCountEl) {
+      lockCountEl.textContent = `${matched} / ${state.locks.length}`;
+    }
     shardCountEl.textContent = `${collected} / ${state.shards.length}`;
     lensLabelEl.textContent = LENSES[state.activeLens].name;
     lensLabelEl.style.color = LENSES[state.activeLens].color;
@@ -1181,6 +1186,7 @@
 
     for (const lock of state.locks) {
       lock.blocked = Math.max(0, lock.blocked - dt * 2.5);
+      lock.mismatch = Math.max(0, (lock.mismatch || 0) - dt * 2.2);
       lock.flash = Math.max(0, (lock.flash || 0) - dt * 0.9);
     }
 
@@ -1244,7 +1250,13 @@
                 speed: 260,
                 lens: lock.lens,
               });
+              updateHud();
+              if (state.locks.every((l) => l.unlocked)) {
+                state.won = true;
+              }
             }
+          } else {
+            lock.mismatch = 1;
           }
           break;
         }
@@ -1364,6 +1376,12 @@
         ctx.font = "700 10px 'Segoe UI', system-ui, sans-serif";
         ctx.textAlign = "center";
         ctx.fillText("BOUNCE", 0, -lock.radius - 8);
+      } else if ((lock.mismatch || 0) > 0.15 && !lock.unlocked) {
+        ctx.globalAlpha = lock.mismatch;
+        ctx.fillStyle = "#ffd166";
+        ctx.font = "700 10px 'Segoe UI', system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("WRONG BAND", 0, -lock.radius - 8);
       }
 
       // Match celebration flash text when unlocked
