@@ -113,6 +113,8 @@
       spread: 0.55,
     },
     bumpers: [],
+    selectedBumper: -1,
+    draggingBumper: false,
     locks: [],
     lightPaths: [],
   };
@@ -141,12 +143,15 @@
       collected: false,
     }));
 
-    // Angled bumper walls for reflecting spectroscope beams
+    // Multiple interactive angled bumper walls (click/drag to rotate)
     state.bumpers = [
-      { x1: 210, y1: 355, x2: 295, y2: 430 },
-      { x1: 425, y1: 470, x2: 535, y2: 435 },
-      { x1: 110, y1: 225, x2: 190, y2: 295 },
+      makeBumper(250, 392, 54, 0.72),
+      makeBumper(480, 452, 60, -0.32),
+      makeBumper(150, 260, 50, 0.76),
+      makeBumper(610, 415, 48, 0.48),
     ];
+    state.selectedBumper = -1;
+    state.draggingBumper = false;
 
     // Elemental locks with unique absorption lines per level
     const lockSets = [
@@ -1275,11 +1280,39 @@
     state.lightPaths = paths;
   }
 
+  function makeBumper(cx, cy, halfLen, angle) {
+    const b = { cx, cy, halfLen, angle, x1: 0, y1: 0, x2: 0, y2: 0 };
+    updateBumperEndpoints(b);
+    return b;
+  }
+
+  function updateBumperEndpoints(b) {
+    const cos = Math.cos(b.angle);
+    const sin = Math.sin(b.angle);
+    b.x1 = b.cx - cos * b.halfLen;
+    b.y1 = b.cy - sin * b.halfLen;
+    b.x2 = b.cx + cos * b.halfLen;
+    b.y2 = b.cy + sin * b.halfLen;
+  }
+
   function drawBumpersAndLocks() {
     // Draw angled bumper walls
-    for (const b of state.bumpers) {
+    for (let i = 0; i < state.bumpers.length; i += 1) {
+      const b = state.bumpers[i];
+      const isSelected = i === state.selectedBumper;
       ctx.save();
-      ctx.strokeStyle = "#f6c453";
+
+      if (isSelected) {
+        ctx.strokeStyle = "rgba(246, 196, 83, 0.45)";
+        ctx.lineWidth = 18;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(b.x1, b.y1);
+        ctx.lineTo(b.x2, b.y2);
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = isSelected ? "#ffe08a" : "#f6c453";
       ctx.lineWidth = 10;
       ctx.lineCap = "round";
       ctx.beginPath();
@@ -1293,6 +1326,29 @@
       ctx.moveTo(b.x1, b.y1);
       ctx.lineTo(b.x2, b.y2);
       ctx.stroke();
+
+      // Center pivot knob so players see bumpers are rotatable
+      ctx.fillStyle = isSelected ? "#ffe08a" : "#3a1e18";
+      ctx.strokeStyle = "#f6c453";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(b.cx, b.cy, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Subtle surface-normal indicator when selected
+      if (isSelected) {
+        const nx = -Math.sin(b.angle);
+        const ny = Math.cos(b.angle);
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.65)";
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(b.cx - nx * 24, b.cy - ny * 24);
+        ctx.lineTo(b.cx + nx * 24, b.cy + ny * 24);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
       ctx.restore();
     }
 
@@ -1490,8 +1546,18 @@
   }
 
   canvas.addEventListener("pointermove", (event) => {
-    if (state.screen !== "playing" || state.player.moving) return;
+    if (state.screen !== "playing") return;
     const pos = getCanvasCoords(event);
+
+    // Dragging an angled bumper rotates it smoothly toward the pointer
+    if (state.draggingBumper && state.selectedBumper >= 0) {
+      const b = state.bumpers[state.selectedBumper];
+      b.angle = Math.atan2(pos.y - b.cy, pos.x - b.cx);
+      updateBumperEndpoints(b);
+      return;
+    }
+
+    if (state.player.moving) return;
     const dx = pos.x - state.player.x;
     const dy = pos.y - state.player.y;
     const len = Math.hypot(dx, dy);
@@ -1504,7 +1570,23 @@
   canvas.addEventListener("pointerdown", (event) => {
     if (state.screen !== "playing") return;
     const pos = getCanvasCoords(event);
+
+    // Check if clicking near an angled bumper wall to grab & rotate it
+    for (let i = 0; i < state.bumpers.length; i += 1) {
+      const b = state.bumpers[i];
+      if (Math.hypot(pos.x - b.cx, pos.y - b.cy) < b.halfLen * 0.72) {
+        state.selectedBumper = i;
+        state.draggingBumper = true;
+        return;
+      }
+    }
+
+    state.selectedBumper = -1;
     emitPulse(pos.x, pos.y);
+  });
+
+  window.addEventListener("pointerup", () => {
+    state.draggingBumper = false;
   });
 
   window.addEventListener("keydown", (event) => {
