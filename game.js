@@ -160,18 +160,18 @@
     state.selectedBumper = -1;
     state.draggingBumper = false;
 
-    // Tangled warp thread obstacles (disabled in Level 1 for a beginner-friendly intro)
+    // Tangled warp thread obstacles (disabled in Level 1; moving in Level 2 & 3)
     const tangleSets = [
       [],
       [
-        { x1: 375, y1: 225, x2: 445, y2: 270, hit: 0, hitX: 0, hitY: 0 },
-        { x1: 530, y1: 365, x2: 595, y2: 420, hit: 0, hitX: 0, hitY: 0 },
-        { x1: 245, y1: 295, x2: 315, y2: 335, hit: 0, hitX: 0, hitY: 0 },
+        makeTangle(375, 225, 445, 270, 0, 28, 1.4, 0),
+        makeTangle(530, 365, 595, 420, 26, 0, 1.8, 1.6),
+        makeTangle(245, 295, 315, 335, 0, 22, 1.2, 3.1),
       ],
       [
-        { x1: 355, y1: 365, x2: 425, y2: 420, hit: 0, hitX: 0, hitY: 0 },
-        { x1: 495, y1: 220, x2: 560, y2: 275, hit: 0, hitX: 0, hitY: 0 },
-        { x1: 610, y1: 315, x2: 660, y2: 370, hit: 0, hitX: 0, hitY: 0 },
+        makeTangle(355, 365, 425, 420, 34, -14, 2.0, 0.4),
+        makeTangle(495, 220, 560, 275, -24, 22, 1.7, 1.9),
+        makeTangle(610, 315, 660, 370, 0, 30, 2.2, 3.5),
       ],
     ];
     state.tangles = tangleSets[index] || [];
@@ -1247,6 +1247,13 @@
 
     for (const t of state.tangles) {
       t.hit = Math.max(0, t.hit - dt * 3);
+      if (t.moveX || t.moveY) {
+        const offset = Math.sin(state.time * t.speed + t.phase);
+        t.x1 = t.baseX1 + offset * t.moveX;
+        t.y1 = t.baseY1 + offset * t.moveY;
+        t.x2 = t.baseX2 + offset * t.moveX;
+        t.y2 = t.baseY2 + offset * t.moveY;
+      }
     }
 
     const paths = [];
@@ -1364,6 +1371,26 @@
     }
 
     state.lightPaths = paths;
+  }
+
+  function makeTangle(x1, y1, x2, y2, moveX = 0, moveY = 0, speed = 1.4, phase = 0) {
+    return {
+      x1,
+      y1,
+      x2,
+      y2,
+      baseX1: x1,
+      baseY1: y1,
+      baseX2: x2,
+      baseY2: y2,
+      moveX,
+      moveY,
+      speed,
+      phase,
+      hit: 0,
+      hitX: 0,
+      hitY: 0,
+    };
   }
 
   function makeBumper(cx, cy, halfLen, angle) {
