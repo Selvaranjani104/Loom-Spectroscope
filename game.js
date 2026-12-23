@@ -244,8 +244,25 @@
       p.walkCycle += dt * (8 + (speed / p.maxSpeed) * 5);
     }
 
-    p.x = Math.max(36, Math.min(WORLD_WIDTH - 36, p.x));
-    p.y = Math.max(150, Math.min(WORLD_HEIGHT - 28, p.y));
+    // Clamp player strictly within the playable workshop area
+    const minX = 36;
+    const maxX = WORLD_WIDTH - 36;
+    const minY = 150;
+    const maxY = WORLD_HEIGHT - 28;
+    if (p.x < minX) {
+      p.x = minX;
+      p.vx = 0;
+    } else if (p.x > maxX) {
+      p.x = maxX;
+      p.vx = 0;
+    }
+    if (p.y < minY) {
+      p.y = minY;
+      p.vy = 0;
+    } else if (p.y > maxY) {
+      p.y = maxY;
+      p.vy = 0;
+    }
 
     for (let i = state.pulses.length - 1; i >= 0; i -= 1) {
       const pulse = state.pulses[i];
@@ -907,9 +924,30 @@
     btn.addEventListener("click", () => setLens(btn.dataset.lens));
   });
 
-  canvas.addEventListener("pointerdown", () => {
+  function getCanvasCoords(event) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: ((event.clientX - rect.left) / rect.width) * WORLD_WIDTH,
+      y: ((event.clientY - rect.top) / rect.height) * WORLD_HEIGHT,
+    };
+  }
+
+  canvas.addEventListener("pointermove", (event) => {
+    if (state.screen !== "playing" || state.player.moving) return;
+    const pos = getCanvasCoords(event);
+    const dx = pos.x - state.player.x;
+    const dy = pos.y - state.player.y;
+    const len = Math.hypot(dx, dy);
+    if (len > 4) {
+      state.player.facingX = dx / len;
+      state.player.facingY = dy / len;
+    }
+  });
+
+  canvas.addEventListener("pointerdown", (event) => {
     if (state.screen !== "playing") return;
-    emitPulse();
+    const pos = getCanvasCoords(event);
+    emitPulse(pos.x, pos.y);
   });
 
   window.addEventListener("keydown", (event) => {
