@@ -984,27 +984,38 @@
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // 3. Five vibrant dispersed light bands exiting Node B (Weft Prism)
+    // 3. Prism refraction flash where incoming white light splits inside Node B
+    const splitGlow = ctx.createRadialGradient(nodeB.x, nodeB.y, 2, nodeB.x, nodeB.y, 40);
+    splitGlow.addColorStop(0, "rgba(255, 255, 255, 0.92)");
+    splitGlow.addColorStop(0.4, "rgba(180, 240, 255, 0.55)");
+    splitGlow.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = splitGlow;
+    ctx.beginPath();
+    ctx.arc(nodeB.x, nodeB.y, 40, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 4. Five distinguishable dispersed light bands exiting Node B (Weft Prism)
     const baseAngle = Math.PI * 0.72 + (angleDeg * Math.PI) / 180;
-    const spreadRad = 0.08 + spread * 0.34;
+    const spreadRad = 0.1 + spread * 0.36;
     const bands = [
-      { color: "rgba(197, 140, 255, 0.30)", core: "#d9b3ff", offset: -1.0 }, // Violet
-      { color: "rgba(92, 230, 255, 0.30)", core: "#8ef2ff", offset: -0.5 },  // Cyan
-      { color: "rgba(79, 224, 167, 0.26)", core: "#88f5c7", offset: 0.0 },   // Emerald
-      { color: "rgba(255, 190, 92, 0.30)", core: "#ffd58a", offset: 0.5 },   // Amber
-      { color: "rgba(255, 123, 138, 0.28)", core: "#ffadb8", offset: 1.0 },  // Coral
+      { label: "V", color: "rgba(197, 140, 255, 0.32)", core: "#e1c2ff", offset: -1.0 }, // Violet (410nm)
+      { label: "C", color: "rgba(92, 230, 255, 0.32)", core: "#99f4ff", offset: -0.5 },  // Cyan (490nm)
+      { label: "E", color: "rgba(79, 224, 167, 0.28)", core: "#96f7cf", offset: 0.0 },   // Emerald (540nm)
+      { label: "A", color: "rgba(255, 190, 92, 0.32)", core: "#ffdc99", offset: 0.5 },   // Amber (590nm)
+      { label: "R", color: "rgba(255, 123, 138, 0.30)", core: "#ffb3be", offset: 1.0 },  // Coral/Red (650nm)
     ];
 
     for (const band of bands) {
       const angle = baseAngle + band.offset * spreadRad;
       const length = 540;
-      const halfCone = 0.042 + spread * 0.032;
+      const halfCone = 0.036 + spread * 0.026;
       const endX = nodeB.x + Math.cos(angle) * length;
       const endY = nodeB.y + Math.sin(angle) * length;
 
-      // Soft glowing cone
+      // Soft glowing dispersion cone
       const coneGrad = ctx.createLinearGradient(nodeB.x, nodeB.y, endX, endY);
-      coneGrad.addColorStop(0, band.color);
+      coneGrad.addColorStop(0, "rgba(255, 255, 255, 0.38)");
+      coneGrad.addColorStop(0.14, band.color);
       coneGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
       ctx.fillStyle = coneGrad;
       ctx.beginPath();
@@ -1020,14 +1031,37 @@
       ctx.closePath();
       ctx.fill();
 
-      // Crisp bright central ray
+      // Crisp bright central wavelength ray
       ctx.strokeStyle = band.core;
-      ctx.globalAlpha = 0.72;
-      ctx.lineWidth = 2.2;
+      ctx.globalAlpha = 0.85;
+      ctx.lineWidth = 2.4;
       ctx.beginPath();
       ctx.moveTo(nodeB.x, nodeB.y);
       ctx.lineTo(endX, endY);
       ctx.stroke();
+
+      // Subtle traveling shimmer along each dispersed band
+      ctx.strokeStyle = "#ffffff";
+      ctx.globalAlpha = 0.45;
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([10, 26]);
+      ctx.lineDashOffset = -state.time * 90;
+      ctx.beginPath();
+      ctx.moveTo(nodeB.x, nodeB.y);
+      ctx.lineTo(endX, endY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Small distinguishable band marker near the prism exit
+      ctx.globalAlpha = 0.9;
+      ctx.fillStyle = band.core;
+      ctx.font = "700 10px 'Segoe UI', system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(
+        band.label,
+        nodeB.x + Math.cos(angle) * 92,
+        nodeB.y + Math.sin(angle) * 92 + 3
+      );
       ctx.globalAlpha = 1;
     }
     ctx.restore();
