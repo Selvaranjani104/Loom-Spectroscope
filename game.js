@@ -150,13 +150,32 @@
       collected: false,
     }));
 
-    // Multiple interactive angled bumper walls (click/drag to rotate)
-    state.bumpers = [
-      makeBumper(250, 392, 54, 0.72),
-      makeBumper(480, 452, 60, -0.32),
-      makeBumper(150, 260, 50, 0.76),
-      makeBumper(610, 415, 48, 0.48),
+    // Multiple interactive angled bumper walls per level (click/drag to rotate)
+    const bumperSets = [
+      [
+        makeBumper(250, 392, 54, 0.72),
+        makeBumper(480, 452, 60, -0.32),
+        makeBumper(150, 260, 50, 0.76),
+        makeBumper(610, 415, 48, 0.48),
+      ],
+      [
+        makeBumper(225, 410, 52, 0.65),
+        makeBumper(380, 462, 56, -0.28),
+        makeBumper(565, 450, 54, 0.35),
+        makeBumper(140, 250, 48, 0.82),
+        makeBumper(310, 195, 46, -0.45),
+        makeBumper(645, 360, 46, 0.58),
+      ],
+      [
+        makeBumper(210, 420, 50, 0.70),
+        makeBumper(360, 465, 52, -0.34),
+        makeBumper(520, 455, 52, 0.28),
+        makeBumper(135, 240, 46, 0.85),
+        makeBumper(325, 190, 46, -0.50),
+        makeBumper(660, 345, 46, 0.62),
+      ],
     ];
+    state.bumpers = bumperSets[index] || bumperSets[0];
     state.selectedBumper = -1;
     state.draggingBumper = false;
 
@@ -186,6 +205,7 @@
         { x: 315, y: 265, radius: 20, lens: "violet", charge: 0, unlocked: false, blocked: 0, flash: 0 },
         { x: 470, y: 330, radius: 20, lens: "cyan", charge: 0, unlocked: false, blocked: 0, flash: 0 },
         { x: 605, y: 290, radius: 20, lens: "amber", charge: 0, unlocked: false, blocked: 0, flash: 0 },
+        { x: 220, y: 350, radius: 20, lens: "cyan", charge: 0, unlocked: false, blocked: 0, flash: 0 },
       ],
       [
         { x: 290, y: 315, radius: 20, lens: "violet", charge: 0, unlocked: false, blocked: 0, flash: 0 },
